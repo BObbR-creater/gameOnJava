@@ -2,7 +2,11 @@ package ru.bezopyta.game;
 
 public class Entity {
     public enum Type {
-        ITEM, DOOR, NPC_TERMINAL, ENEMY, LAMP, PROP
+        ITEM, DOOR, NPC_TERMINAL, ENEMY, LAMP, PROP, HIDING_SPOT
+    }
+
+    public enum DroneState {
+        PATROL, CHASE, SEARCH
     }
 
     public final String id;
@@ -15,10 +19,15 @@ public class Entity {
     public boolean locked = false;
     public boolean open = false;
 
-    // Для дрона
-    public float vx = 0f, vz = 0f;
+    // Состояние ИИ дрона
+    public DroneState droneState = DroneState.PATROL;
+    public float droneYaw = 0f;
+    public float lastSeenX = 0f, lastSeenZ = 0f;
+    public float lostSightTimer = 0f;
+    public float searchTimer = 0f;
     public float alertLevel = 0f;
     public int patrolIndex = 0;
+    public boolean sawPlayerHide = false;
 
     public Entity(String id, String name, Type type, float x, float y, float z,
                   float sx, float sy, float sz) {

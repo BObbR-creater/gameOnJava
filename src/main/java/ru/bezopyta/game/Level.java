@@ -5,34 +5,48 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Level {
-    // 21x17 тёмный офис: ресепшн слева-снизу, серверная слева-сверху,
-    // архив справа-сверху, коридор посередине, кабинет CEO справа-снизу
+    // Большая карта 35x23: 8 комнат + длинный центральный коридор
     public final String[] map = {
-            "#####################",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "####.#######.####.###",
-            "#...................#",
-            "#...................#",
-            "###.########.########",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#.......#...........#",
-            "#####################"
+            "###################################",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "###.#####.###.#####.###.####.######",
+            "#.................................#",
+            "#.................................#",
+            "####.#####.#####.#####.#####.######",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "#.......#.........#........#......#",
+            "###################################"
     };
 
     public final List<Entity> entities = new ArrayList<>();
+
+    // Маршрут патрулирования дрона (обходит коридор и заглядывает в комнаты)
     public final float[][] patrolPath = {
-            {4.5f, 7.5f}, {16.5f, 7.5f}, {16.5f, 3.5f}, {4.5f, 3.5f}
+            {4.5f, 8.5f},
+            {14.5f, 8.5f},
+            {23.5f, 8.5f},
+            {31.5f, 8.5f},
+            {31.5f, 14.5f},
+            {22.5f, 14.5f},
+            {14.5f, 14.5f},
+            {5.5f, 14.5f}
     };
 
-    public int texWall, texWallCreepy, texFloor, texCeiling, texDoor, texDoorLocked, texMetal, texWhite;
+    public int texWall, texWallCreepy, texFloor, texCeiling, texDoor, texDoorLocked, texMetal, texLocker, texWhite;
 
     public Level() {
         texWall = TextureFactory.createWallTexture();
@@ -42,54 +56,87 @@ public class Level {
         texDoor = TextureFactory.createDoorTexture();
         texDoorLocked = TextureFactory.createDoorLockedTexture();
         texMetal = TextureFactory.createMetalTexture();
+        texLocker = TextureFactory.createLockerTexture();
         texWhite = TextureFactory.createWhiteTexture();
 
-        // Мебель и атмосфера в стартовой комнате (Ресепшн: x 1..7, z 10..15)
-        addProp("desk_rec", 2.5f, 0.4f, 13.5f, 1.2f, 0.8f, 0.8f, 0);
-        addProp("mon_rec", 2.5f, 0.95f, 13.3f, 0.45f, 0.35f, 0.08f, 0);
-        addProp("chair_rec", 3.5f, 0.4f, 13.5f, 0.5f, 0.7f, 0.5f, 0);
-        addProp("rack_1", 1.5f, 1.1f, 10.6f, 0.7f, 2.2f, 0.7f, 0);
-        addProp("blood_1", 4.5f, 0.02f, 11.5f, 1.4f, 0.02f, 1.4f, 0);
+        // --- РЕСЕПШН (старт, низ-лево: x1..7, z11..21) ---
+        addProp("desk_rec", 2.5f, 0.4f, 15.5f, 1.2f, 0.8f, 0.8f, 0);
+        addProp("mon_rec", 2.5f, 0.95f, 15.3f, 0.45f, 0.35f, 0.08f, 0);
+        addProp("chair_rec", 3.5f, 0.4f, 15.5f, 0.5f, 0.7f, 0.5f, 0);
+        addProp("blood_rec", 4.5f, 0.02f, 17.5f, 1.6f, 0.02f, 1.6f, 0);
 
-        // Серверная (слева-сверху) — там лежит SQL-токен
+        // --- СЕРВЕРНАЯ (верх-лево: x1..7, z1..6) — SQL-ТОКЕН ---
         addProp("rack_s1", 1.5f, 1.1f, 1.6f, 0.8f, 2.2f, 0.8f, 0);
         addProp("rack_s2", 3.5f, 1.1f, 1.6f, 0.8f, 2.2f, 0.8f, 0);
         addProp("rack_s3", 5.5f, 1.1f, 1.6f, 0.8f, 2.2f, 0.8f, 0);
-        entities.add(new Entity("sql", "SQL-токен", Entity.Type.ITEM, 4.5f, 0.95f, 3.5f, 0.45f, 0.45f, 0.45f));
+        entities.add(new Entity("sql", "SQL-токен", Entity.Type.ITEM, 4.5f, 0.95f, 4.5f, 0.45f, 0.45f, 0.45f));
 
-        // Архив (справа-сверху) — там Резюме v47
-        addProp("desk_arch", 14.5f, 0.4f, 2.5f, 1.4f, 0.8f, 0.9f, 0);
-        addProp("mon_arch", 14.5f, 0.95f, 2.3f, 0.5f, 0.35f, 0.08f, 0);
-        entities.add(new Entity("resume", "Резюме v47", Entity.Type.ITEM, 12.5f, 0.95f, 4.5f, 0.45f, 0.45f, 0.45f));
+        // --- АРХИВ (верх-центр: x9..17, z1..6) — РЕЗЮМЕ v47 ---
+        addProp("desk_arch", 13.5f, 0.4f, 2.5f, 1.4f, 0.8f, 0.9f, 0);
+        addProp("mon_arch", 13.5f, 0.95f, 2.3f, 0.5f, 0.35f, 0.08f, 0);
+        entities.add(new Entity("resume", "Резюме v47", Entity.Type.ITEM, 13.5f, 0.95f, 5.0f, 0.45f, 0.45f, 0.45f));
 
-        // Кабинет менеджера (справа-снизу) — Бейдж ИИ-совместимости
-        addProp("desk_mgr", 15.5f, 0.4f, 13.5f, 1.4f, 0.8f, 0.9f, 0);
-        addProp("mon_mgr", 15.5f, 0.95f, 13.3f, 0.5f, 0.35f, 0.08f, 0);
-        entities.add(new Entity("ai", "Бейдж ИИ-совместимости", Entity.Type.ITEM, 12.5f, 0.95f, 12.5f, 0.45f, 0.45f, 0.45f));
+        // --- ОТДЕЛ КАДРОВ / ОПЕНСПЕЙС (низ-центр 1: x9..17, z11..21) — БЕЙДЖ ИИ ---
+        addProp("desk_hr1", 11.5f, 0.4f, 14.5f, 1.2f, 0.8f, 0.8f, 0);
+        addProp("mon_hr1", 11.5f, 0.95f, 14.3f, 0.45f, 0.35f, 0.08f, 0);
+        addProp("desk_hr2", 15.5f, 0.4f, 16.5f, 1.2f, 0.8f, 0.8f, 0);
+        entities.add(new Entity("ai", "Бейдж ИИ-совместимости", Entity.Type.ITEM, 13.5f, 0.95f, 18.5f, 0.45f, 0.45f, 0.45f));
 
-        // Заблокированная дверь в кабинет CEO (открывается SQL-токеном)
-        Entity ceoDoor = new Entity("ceo_door", "Дверь в кабинет CEO", Entity.Type.DOOR, 14.5f, 1.3f, 9.5f, 0.95f, 2.4f, 0.25f);
+        // --- СКЛАД (низ-центр 2: x19..25, z11..21) ---
+        addProp("rack_w1", 20.5f, 1.1f, 16.5f, 0.8f, 2.2f, 0.8f, 0);
+        addProp("rack_w2", 24.5f, 1.1f, 16.5f, 0.8f, 2.2f, 0.8f, 0);
+        addProp("blood_w1", 22.5f, 0.02f, 18.5f, 1.5f, 0.02f, 1.5f, 0);
+
+        // --- ПЕРЕГОВОРНАЯ (низ-право: x27..32, z11..21) ---
+        addProp("desk_br", 29.5f, 0.4f, 15.5f, 1.4f, 0.8f, 0.9f, 0);
+        addProp("blood_br", 30.5f, 0.02f, 18.5f, 1.5f, 0.02f, 1.5f, 0);
+
+        // --- КАБИНЕТ МЕНЕДЖЕРА (верх-центр 2: x19..26, z1..6) ---
+        addProp("desk_mgr", 22.5f, 0.4f, 2.5f, 1.4f, 0.8f, 0.9f, 0);
+        addProp("mon_mgr", 22.5f, 0.95f, 2.3f, 0.5f, 0.35f, 0.08f, 0);
+
+        // --- КАБИНЕТ CEO (верх-право: x28..33, z1..6) ---
+        addProp("ceo_desk", 30.5f, 0.5f, 2.5f, 1.4f, 1.0f, 0.9f, 0);
+        entities.add(new Entity("ceo", "Егор (CEO NeuroTech)", Entity.Type.NPC_TERMINAL, 30.5f, 1.25f, 2.2f, 0.8f, 1.5f, 0.8f));
+
+        // Заблокированная дверь в кабинет CEO (вход x=28, z=7)
+        Entity ceoDoor = new Entity("ceo_door", "Дверь в кабинет CEO", Entity.Type.DOOR, 28.5f, 1.3f, 7.5f, 0.95f, 2.4f, 0.25f);
         ceoDoor.locked = true;
         entities.add(ceoDoor);
 
-        // Терминал/стол Егора в кабинете CEO (справа внизу? нет, в серверной/CEO — за дверью)
-        addProp("ceo_desk", 14.5f, 0.5f, 12.5f, 1.4f, 1.0f, 0.9f, 0);
-        entities.add(new Entity("ceo", "Егор (CEO NeuroTech)", Entity.Type.NPC_TERMINAL, 14.5f, 1.25f, 12.2f, 0.8f, 1.5f, 0.8f));
+        // --- ШКАФЧИКИ ДЛЯ ПРЯТОК (HIDING_SPOT) ---
+        addLocker("locker_1", 1.5f, 13.5f);
+        addLocker("locker_2", 6.5f, 19.5f);
+        addLocker("locker_3", 9.5f, 13.5f);
+        addLocker("locker_4", 16.5f, 20.5f);
+        addLocker("locker_5", 19.5f, 13.5f);
+        addLocker("locker_6", 24.5f, 20.5f);
+        addLocker("locker_7", 31.5f, 20.5f);
+        addLocker("locker_8", 9.5f, 2.5f);
+        addLocker("locker_9", 16.5f, 2.5f);
+        addLocker("locker_10", 25.5f, 2.5f);
 
-        // ATS-Дрон («Смотритель») в центральном коридоре
-        Entity drone = new Entity("drone", "ATS-Смотритель", Entity.Type.ENEMY, 8.5f, 1.15f, 7.5f, 0.65f, 0.65f, 0.65f);
+        // --- ATS-СМОТРИТЕЛЬ (стартует в центральном коридоре далеко от игрока) ---
+        Entity drone = new Entity("drone", "ATS-Смотритель", Entity.Type.ENEMY, 23.5f, 1.15f, 8.5f, 0.65f, 0.65f, 0.65f);
+        drone.droneYaw = (float) Math.PI;
+        drone.patrolIndex = 2;
         entities.add(drone);
 
-        // Аварийные лампы (только 4 динамических источника света)
-        entities.add(new Entity("lamp_0", "Аварийная лампа", Entity.Type.LAMP, 4.5f, 2.5f, 7.5f, 0.7f, 0.06f, 0.7f));
-        entities.add(new Entity("lamp_1", "Аварийная лампа", Entity.Type.LAMP, 13.5f, 2.5f, 7.5f, 0.7f, 0.06f, 0.7f));
-        entities.add(new Entity("lamp_2", "Аварийная лампа", Entity.Type.LAMP, 4.5f, 2.5f, 2.5f, 0.7f, 0.06f, 0.7f));
-        entities.add(new Entity("lamp_3", "Аварийная лампа", Entity.Type.LAMP, 14.5f, 2.5f, 12.5f, 0.7f, 0.06f, 0.7f));
+        // --- АВАРИЙНЫЕ ЛАМПЫ ---
+        entities.add(new Entity("lamp_0", "Лампа", Entity.Type.LAMP, 5.5f, 2.5f, 8.5f, 0.7f, 0.06f, 0.7f));
+        entities.add(new Entity("lamp_1", "Лампа", Entity.Type.LAMP, 17.5f, 2.5f, 8.5f, 0.7f, 0.06f, 0.7f));
+        entities.add(new Entity("lamp_2", "Лампа", Entity.Type.LAMP, 29.5f, 2.5f, 8.5f, 0.7f, 0.06f, 0.7f));
+        entities.add(new Entity("lamp_3", "Лампа", Entity.Type.LAMP, 13.5f, 2.5f, 15.5f, 0.7f, 0.06f, 0.7f));
     }
 
     private void addProp(String id, float x, float y, float z, float sx, float sy, float sz, float rotY) {
         Entity e = new Entity(id, "Мебель", Entity.Type.PROP, x, y, z, sx, sy, sz);
         e.rotY = rotY;
+        entities.add(e);
+    }
+
+    private void addLocker(String id, float x, float z) {
+        Entity e = new Entity(id, "Шкафчик (укрытие)", Entity.Type.HIDING_SPOT, x, 1.25f, z, 0.85f, 2.3f, 0.75f);
         entities.add(e);
     }
 
@@ -104,10 +151,28 @@ public class Level {
                 if (Math.abs(x - e.x) < 0.65f && Math.abs(z - e.z) < 0.65f) return true;
             }
             if (e.type == Entity.Type.PROP && e.scaleY > 0.2f) {
-                if (Math.abs(x - e.x) < (e.scaleX * 0.5f + 0.22f) &&
-                        Math.abs(z - e.z) < (e.scaleZ * 0.5f + 0.22f)) return true;
+                if (Math.abs(x - e.x) < (e.scaleX * 0.5f + 0.20f) &&
+                        Math.abs(z - e.z) < (e.scaleZ * 0.5f + 0.20f)) return true;
             }
         }
         return false;
+    }
+
+    // Проверка прямой видимости между двумя точками на карте (DDA по сетке)
+    public boolean hasLineOfSight(float x1, float z1, float x2, float z2) {
+        float dx = x2 - x1;
+        float dz = z2 - z1;
+        float dist = (float) Math.hypot(dx, dz);
+        if (dist < 0.001f) return true;
+
+        float step = 0.15f;
+        float steps = dist / step;
+        for (int i = 1; i < steps; i++) {
+            float t = i / steps;
+            float cx = x1 + dx * t;
+            float cz = z1 + dz * t;
+            if (isWall((int) cx, (int) cz)) return false;
+        }
+        return true;
     }
 }

@@ -19,13 +19,12 @@ public class TextureFactory {
             if (stain) return new int[]{78, 72, 42};
             if (stripe) return new int[]{95, 88, 55};
             int n = r.nextInt(14);
-            return new int[]{132 + n, 124 + n, 76 + n}; // Грязно-горчичные обои
+            return new int[]{132 + n, 124 + n, 76 + n};
         });
     }
 
     public static int createWallCreepyTexture() {
         return generateTexture((x, y) -> {
-            // Стена с красной надписью "NO HR" / "404"
             boolean textBlock = (y > 18 && y < 46 && x > 10 && x < 54)
                     && ((x > 14 && x < 20) || (x > 24 && x < 30) || (x > 34 && x < 40) || (x > 44 && x < 50))
                     && ((y > 22 && y < 28) || (y > 34 && y < 40));
@@ -45,7 +44,7 @@ public class TextureFactory {
             boolean blood = (x > 20 && x < 44 && y > 22 && y < 40);
             if (blood) return new int[]{35, 8, 8};
             if (grid) return new int[]{14, 15, 18};
-            return new int[]{28 + n, 30 + n, 36 + n}; // Тёмный грязный ковролин
+            return new int[]{28 + n, 30 + n, 36 + n};
         });
     }
 
@@ -77,6 +76,22 @@ public class TextureFactory {
         });
     }
 
+    public static int createLockerTexture() {
+        return generateTexture((x, y) -> {
+            // Металлический шкафчик с прорезями-жалюзи
+            boolean border = (x < 4 || x > 59 || y < 4 || y > 59);
+            if (border) return new int[]{25, 28, 34};
+            boolean centerSplit = (x > 30 && x < 34);
+            if (centerSplit) return new int[]{20, 22, 26};
+            boolean vent = (y > 12 && y < 28) && (x % 8 < 5);
+            if (vent) return new int[]{10, 12, 14};
+            boolean handle = (y > 32 && y < 44) && ((x > 25 && x < 29) || (x > 35 && x < 39));
+            if (handle) return new int[]{140, 145, 150};
+            int n = new Random(x * 17 ^ y * 31).nextInt(10);
+            return new int[]{62 + n, 70 + n, 82 + n}; // Холодный сине-серый металл
+        });
+    }
+
     public static int createMetalTexture() {
         return generateTexture((x, y) -> {
             boolean led = (x > 8 && x < 14 && y % 16 < 4);
@@ -84,7 +99,7 @@ public class TextureFactory {
             boolean grill = (x % 8 < 3 && y > 10 && y < 54);
             if (grill) return new int[]{20, 22, 24};
             int n = new Random(x * 55 ^ y * 99).nextInt(14);
-            return new int[]{52 + n, 56 + n, 62 + n}; // Серверная стойка
+            return new int[]{52 + n, 56 + n, 62 + n};
         });
     }
 
