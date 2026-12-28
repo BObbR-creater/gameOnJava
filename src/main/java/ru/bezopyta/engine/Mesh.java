@@ -15,32 +15,32 @@ public class Mesh {
 
     public Mesh() {
         float[] vertices = {
-                // Передняя грань
+                // Передняя грань (+Z)
                 -0.5f, -0.5f,  0.5f,  0,  0,  1,  0, 1,
                 0.5f, -0.5f,  0.5f,  0,  0,  1,  1, 1,
                 0.5f,  0.5f,  0.5f,  0,  0,  1,  1, 0,
                 -0.5f,  0.5f,  0.5f,  0,  0,  1,  0, 0,
-                // Задняя грань
+                // Задняя грань (-Z)
                 -0.5f, -0.5f, -0.5f,  0,  0, -1,  1, 1,
                 0.5f, -0.5f, -0.5f,  0,  0, -1,  0, 1,
                 0.5f,  0.5f, -0.5f,  0,  0, -1,  0, 0,
                 -0.5f,  0.5f, -0.5f,  0,  0, -1,  1, 0,
-                // Левая грань
+                // Левая грань (-X)
                 -0.5f, -0.5f, -0.5f, -1,  0,  0,  0, 1,
                 -0.5f, -0.5f,  0.5f, -1,  0,  0,  1, 1,
                 -0.5f,  0.5f,  0.5f, -1,  0,  0,  1, 0,
                 -0.5f,  0.5f, -0.5f, -1,  0,  0,  0, 0,
-                // Правая грань
+                // Правая грань (+X)
                 0.5f, -0.5f, -0.5f,  1,  0,  0,  1, 1,
                 0.5f, -0.5f,  0.5f,  1,  0,  0,  0, 1,
                 0.5f,  0.5f,  0.5f,  1,  0,  0,  0, 0,
                 0.5f,  0.5f, -0.5f,  1,  0,  0,  1, 0,
-                // Верхняя грань
+                // Верхняя грань (+Y)
                 -0.5f,  0.5f, -0.5f,  0,  1,  0,  0, 1,
                 0.5f,  0.5f, -0.5f,  0,  1,  0,  1, 1,
                 0.5f,  0.5f,  0.5f,  0,  1,  0,  1, 0,
                 -0.5f,  0.5f,  0.5f,  0,  1,  0,  0, 0,
-                // Нижняя грань
+                // Нижняя грань (-Y)
                 -0.5f, -0.5f, -0.5f,  0, -1,  0,  0, 0,
                 0.5f, -0.5f, -0.5f,  0, -1,  0,  1, 0,
                 0.5f, -0.5f,  0.5f,  0, -1,  0,  1, 1,
@@ -87,9 +87,21 @@ public class Mesh {
         glBindVertexArray(0);
     }
 
-    public void render() {
+    public void bind() {
         glBindVertexArray(vaoId);
-        glDrawElements(GL_TRIANGLES, vertexCount, GL_UNSIGNED_INT, 0);
+    }
+
+    public void unbind() {
         glBindVertexArray(0);
+    }
+
+    public void draw() {
+        glDrawElements(GL_TRIANGLES, vertexCount, GL_UNSIGNED_INT, 0);
+    }
+
+    public void render() {
+        bind();
+        draw();
+        unbind();
     }
 }

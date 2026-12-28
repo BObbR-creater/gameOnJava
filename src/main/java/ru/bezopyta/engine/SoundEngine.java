@@ -12,16 +12,28 @@ public class SoundEngine {
     private final Thread thread;
     private final Random rnd = new Random();
 
-    // Состояние звука
-    private volatile float tension = 0f;      // 0..1 близость дрона
-    private volatile float stepEnv = 0f;      // огибающая шага
-    private volatile float pickupEnv = 0f;    // звук подбора
-    private volatile float doorEnv = 0f;      // звук двери
-    private volatile float scareEnv = 0f;     // скример
-    private volatile boolean alertBeep = false;
+    private volatile float tension = 0f;
+    private volatile float droneProximity = 0f;
+    private volatile float stepEnv = 0f;
+    private volatile float stepPitch = 85f;
+    private volatile float pickupEnv = 0f;
+    private volatile float doorEnv = 0f;
+    private volatile float lockerEnv = 0f;
 
-    private double phaseHum = 0, phaseHum2 = 0, phaseScare = 0, phasePickup = 0;
-    private double lastStepTrigger = 0;
+    // Скример / крик дрона
+    private volatile float screamTime = -1f;
+
+    private double phaseHum = 0, phaseHum2 = 0, phasePickup = 0;
+    private double phaseMelody = 0;
+    private double phaseScream = 0;
+    private int melodyNoteIndex = 0;
+    private double melodyNoteTime = 0;
+    private double melodyNoteFreq = 311.13;
+
+    private static final double[] MELODY_HZ = {
+            311.13, 440.00, 622.25, 554.37, 493.88, 440.00, 415.30, 311.13,
+            293.66, 415.30, 587.33, 523.25, 466.16, 415.30, 392.00, 293.66
+    };
 
     public SoundEngine() {
         SourceDataLine tempLine = null;
@@ -45,9 +57,13 @@ public class SoundEngine {
         this.tension = Math.max(0f, Math.min(1f, t));
     }
 
-    public void triggerStep() {
-        stepEnv = 1.0f;
-        lastStepTrigger = 1.0f;
+    public void setDroneProximity(float p) {
+        this.droneProximity = Math.max(0f, Math.min(1f, p));
+    }
+
+    public void triggerStep(boolean soft, boolean loud) {
+        stepEnv = soft ? 0.45f : (loud ? 1.0f : 0.75f);
+        stepPitch = loud ? 110f : 85f;
     }
 
     public void triggerPickup() {
@@ -59,9 +75,13 @@ public class SoundEngine {
         doorEnv = 1.0f;
     }
 
+    public void triggerLocker() {
+        lockerEnv = 1.0f;
+    }
+
     public void triggerScare() {
-        scareEnv = 1.0f;
-        phaseScare = 0;
+        screamTime = 0f;
+        phaseScream = 0;
     }
 
     public void stop() {
@@ -73,58 +93,109 @@ public class SoundEngine {
         }
     }
 
+    private double softClip(double x) {
+        return Math.tanh(x * 1.6);
+    }
+
     private void audioLoop() {
         byte[] buf = new byte[1024];
         double t = 0;
 
         while (running) {
             for (int i = 0; i < buf.length; i += 2) {
-                // 1. Фоновый гул офиса/серверной (55Гц + 60Гц + шум)
+                boolean screaming = screamTime >= 0f && screamTime < 1.8f;
+
+                // 1. Гул офиса
                 phaseHum += 2.0 * Math.PI * 55.0 / SAMPLE_RATE;
                 phaseHum2 += 2.0 * Math.PI * 120.0 / SAMPLE_RATE;
-                double hum = Math.sin(phaseHum) * 0.14 + Math.sin(phaseHum2) * 0.04;
-                double noise = (rnd.nextDouble() * 2.0 - 1.0) * (0.015 + tension * 0.04);
+                double hum = (Math.sin(phaseHum) * 0.12 + Math.sin(phaseHum2) * 0.035) * (screaming ? 0.2 : 1.0);
+                double noise = (rnd.nextDouble() * 2.0 - 1.0) * (0.012 + tension * 0.035);
 
-                // 2. Сердцебиение / тревожный гул при приближении дрона
+                // 2. Мелодия дрона
+                double melodySound = 0;
+                if (!screaming && droneProximity > 0.01f) {
+                    double noteLen = 0.42 - tension * 0.12;
+                    melodyNoteTime += 1.0 / SAMPLE_RATE;
+                    if (melodyNoteTime >= noteLen) {
+                        melodyNoteTime = 0;
+                        melodyNoteIndex = (melodyNoteIndex + 1) % MELODY_HZ.length;
+                        melodyNoteFreq = MELODY_HZ[melodyNoteIndex] * (1.0 + (rnd.nextDouble() - 0.5) * 0.012);
+                        phaseMelody = 0;
+                    }
+                    phaseMelody += 2.0 * Math.PI * melodyNoteFreq / SAMPLE_RATE;
+                    double noteT = melodyNoteTime / noteLen;
+                    double decay = Math.exp(-noteT * 4.5);
+                    double bell = Math.sin(phaseMelody)
+                            + 0.45 * Math.sin(phaseMelody * 2.0)
+                            + 0.2 * Math.sin(phaseMelody * 3.01);
+                    melodySound = bell * decay * droneProximity * 0.34;
+                }
+
+                // 3. Тревожное сердцебиение
                 double tensionSound = 0;
-                if (tension > 0.05f) {
+                if (!screaming && tension > 0.05f) {
                     double beat = Math.pow(Math.max(0, Math.sin(t * (3.5 + tension * 6.0))), 6.0);
                     tensionSound = Math.sin(t * 48.0 * Math.PI * 2.0) * beat * tension * 0.45;
                 }
 
-                // 3. Шаги
+                // 4. Шаги
                 double stepSound = 0;
                 if (stepEnv > 0.005f) {
-                    stepEnv *= 0.9965f;
-                    stepSound = (Math.sin(t * 85.0 * 2 * Math.PI) * 0.4 + (rnd.nextDouble() - 0.5) * 0.5) * stepEnv * 0.35;
+                    stepEnv *= 0.9962f;
+                    stepSound = (Math.sin(t * stepPitch * 2 * Math.PI) * 0.4
+                            + (rnd.nextDouble() - 0.5) * 0.5) * stepEnv * 0.35;
                 }
 
-                // 4. Подбор предмета
+                // 5. Подбор
                 double pickupSound = 0;
                 if (pickupEnv > 0.005f) {
                     pickupEnv *= 0.9985f;
                     phasePickup += 2.0 * Math.PI * (440.0 + (1.0 - pickupEnv) * 600.0) / SAMPLE_RATE;
-                    pickupSound = Math.sin(phasePickup) * pickupEnv * 0.35;
+                    pickupSound = Math.sin(phasePickup) * pickupEnv * 0.32;
                 }
 
-                // 5. Дверь
+                // 6. Дверь / шкафчик
                 double doorSound = 0;
                 if (doorEnv > 0.005f) {
                     doorEnv *= 0.997f;
-                    doorSound = ((rnd.nextDouble() - 0.5) * 0.6 + Math.sin(t * 65.0 * 2 * Math.PI) * 0.5) * doorEnv * 0.5;
+                    doorSound = ((rnd.nextDouble() - 0.5) * 0.6 + Math.sin(t * 65.0 * 2 * Math.PI) * 0.5) * doorEnv * 0.45;
+                }
+                double lockerSound = 0;
+                if (lockerEnv > 0.005f) {
+                    lockerEnv *= 0.995f;
+                    lockerSound = ((rnd.nextDouble() - 0.5) * 0.8 + Math.sin(t * 180.0 * 2 * Math.PI) * 0.35) * lockerEnv * 0.42;
                 }
 
-                // 6. Скример при поимке
-                double scareSound = 0;
-                if (scareEnv > 0.005f) {
-                    scareEnv *= 0.9992f;
-                    phaseScare += 2.0 * Math.PI * (900.0 - (1.0 - scareEnv) * 700.0) / SAMPLE_RATE;
-                    double saw = (phaseScare % (2.0 * Math.PI)) / Math.PI - 1.0;
-                    scareSound = (saw * 0.55 + (rnd.nextDouble() - 0.5) * 0.8 + Math.sin(t * 42.0 * 2 * Math.PI) * 0.6) * scareEnv;
+                // 7. КРИК ATS-ДРОНА (жуткий металлический вопль с FM-модуляцией и искажением)
+                double screamSound = 0;
+                if (screaming) {
+                    double p = screamTime / 1.8; // 0..1
+                    // Частотно-модулированный визг вверх-вниз
+                    double freq = 520.0 + 980.0 * Math.sin(screamTime * 11.0)
+                            + 420.0 * Math.sin(screamTime * 43.0)
+                            - 300.0 * p;
+                    phaseScream += 2.0 * Math.PI * Math.max(120.0, freq) / SAMPLE_RATE;
+
+                    double saw = (phaseScream % (2.0 * Math.PI)) / Math.PI - 1.0;
+                    double sq = Math.signum(Math.sin(phaseScream * 0.5));
+                    double sub = Math.sin(t * (65.0 - p * 25.0) * 2.0 * Math.PI);
+                    double harshNoise = (rnd.nextDouble() * 2.0 - 1.0) * (0.45 + 0.4 * Math.sin(screamTime * 30.0));
+
+                    double env = Math.min(1.0, screamTime * 25.0) * Math.max(0.0, 1.0 - p * p * 0.85);
+                    double raw = (saw * 0.65 + sq * 0.3 + sub * 0.5 + harshNoise * 0.6);
+                    screamSound = softClip(raw * 2.2) * env * 0.95;
+                    screamTime += 1.0 / SAMPLE_RATE;
                 }
 
-                double sample = hum + noise + tensionSound + stepSound + pickupSound + doorSound + scareSound;
-                sample = Math.max(-1.0, Math.min(1.0, sample));
+                double sample = hum + noise + melodySound + tensionSound + stepSound
+                        + pickupSound + doorSound + lockerSound + screamSound;
+
+                if (screaming) {
+                    sample = softClip(sample * 1.4);
+                } else {
+                    sample = Math.max(-1.0, Math.min(1.0, sample));
+                }
+
                 short pcm = (short) (sample * 32767);
                 buf[i] = (byte) (pcm & 0xFF);
                 buf[i + 1] = (byte) ((pcm >> 8) & 0xFF);

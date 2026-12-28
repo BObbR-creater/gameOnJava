@@ -1,11 +1,15 @@
 package ru.bezopyta.engine;
 
+import org.lwjgl.BufferUtils;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
-import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
+import java.util.Arrays;
 
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.GL_BGRA;
 import static org.lwjgl.opengl.GL13.glActiveTexture;
 import static org.lwjgl.opengl.GL15.*;
 import static org.lwjgl.opengl.GL20.*;
@@ -20,7 +24,7 @@ public class HudOverlay {
     private final int textureId;
     private final int vaoId;
     private final ShaderProgram shader;
-    private final ByteBuffer uploadBuffer;
+    private final IntBuffer pixelBuffer;
 
     public HudOverlay(int width, int height) {
         this.width = width;
@@ -29,14 +33,15 @@ public class HudOverlay {
         this.pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         this.g2 = image.createGraphics();
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setComposite(AlphaComposite.SrcOver);
 
-        this.uploadBuffer = ByteBuffer.allocateDirect(width * height * 4);
+        this.pixelBuffer = BufferUtils.createIntBuffer(width * height);
 
         textureId = glGenTextures();
         glBindTexture(GL_TEXTURE_2D, textureId);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_BGRA, GL_UNSIGNED_BYTE, (IntBuffer) null);
 
         float[] quad = {
                 -1f, -1f, 0f, 1f,
@@ -81,23 +86,15 @@ public class HudOverlay {
     }
 
     public Graphics2D begin() {
-        g2.setComposite(AlphaComposite.Clear);
-        g2.fillRect(0, 0, width, height);
-        g2.setComposite(AlphaComposite.SrcOver);
+        Arrays.fill(pixels, 0);
         g2.setColor(Color.WHITE);
         return g2;
     }
 
     public void render() {
-        uploadBuffer.clear();
-        for (int i = 0; i < pixels.length; i++) {
-            int argb = pixels[i];
-            uploadBuffer.put((byte) ((argb >> 16) & 0xFF));
-            uploadBuffer.put((byte) ((argb >> 8) & 0xFF));
-            uploadBuffer.put((byte) (argb & 0xFF));
-            uploadBuffer.put((byte) ((argb >> 24) & 0xFF));
-        }
-        uploadBuffer.flip();
+        pixelBuffer.clear();
+        pixelBuffer.put(pixels);
+        pixelBuffer.flip();
 
         glDisable(GL_DEPTH_TEST);
         glEnable(GL_BLEND);
@@ -106,7 +103,7 @@ public class HudOverlay {
         shader.bind();
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, textureId);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, uploadBuffer);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, pixelBuffer);
         shader.setInt("uTex", 0);
 
         glBindVertexArray(vaoId);

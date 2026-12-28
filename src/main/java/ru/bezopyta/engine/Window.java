@@ -50,6 +50,7 @@ public class Window {
         GL.createCapabilities();
 
         glEnable(GL_DEPTH_TEST);
+
         glfwSetInputMode(handle, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
         glfwSetCursorPosCallback(handle, (window, xpos, ypos) -> {
@@ -60,7 +61,6 @@ public class Window {
                 firstMouse = false;
             }
             mouseDeltaX += (float) (xpos - lastMouseX);
-            // В GLFW Y растёт вниз, поэтому lastMouseY - ypos даёт + при движении мыши ВВЕРХ
             mouseDeltaY += (float) (lastMouseY - ypos);
             lastMouseX = xpos;
             lastMouseY = ypos;
@@ -80,9 +80,7 @@ public class Window {
     }
 
     public void requestClose() {
-        if (!closed) {
-            glfwSetWindowShouldClose(handle, true);
-        }
+        if (!closed) glfwSetWindowShouldClose(handle, true);
     }
 
     public void swapBuffers() {
