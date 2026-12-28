@@ -32,7 +32,6 @@ public class Level {
     };
 
     public final List<Entity> entities = new ArrayList<>();
-    // Предвычисленный список стен (x+0.5, z+0.5) для быстрого рендера и отсечения
     public final List<float[]> wallTiles = new ArrayList<>();
 
     public final float[][] patrolPath = {
@@ -55,6 +54,7 @@ public class Level {
     };
 
     public int texWall, texWallCreepy, texFloor, texCeiling, texDoor, texDoorLocked, texMetal, texLocker, texWhite;
+    public int texSql, texResume, texAi;
 
     public Level() {
         for (int z = 0; z < map.length; z++) {
@@ -75,28 +75,33 @@ public class Level {
         texLocker = TextureFactory.createLockerTexture();
         texWhite = TextureFactory.createWhiteTexture();
 
+        // Уникальные текстуры предметов
+        texSql = TextureFactory.createSqlTokenTexture();
+        texResume = TextureFactory.createResumeTexture();
+        texAi = TextureFactory.createAiBadgeTexture();
+
         // Ресепшн
         addProp("desk_rec", 2.5f, 0.4f, 15.5f, 1.2f, 0.8f, 0.8f, 0);
         addProp("mon_rec", 2.5f, 0.95f, 15.3f, 0.45f, 0.35f, 0.08f, 0);
         addProp("chair_rec", 3.5f, 0.4f, 15.5f, 0.5f, 0.7f, 0.5f, 0);
         addProp("blood_rec", 4.5f, 0.02f, 17.5f, 1.6f, 0.02f, 1.6f, 0);
 
-        // Серверная
+        // Серверная (SQL-токен)
         addProp("rack_s1", 1.5f, 1.1f, 1.6f, 0.8f, 2.2f, 0.8f, 0);
         addProp("rack_s2", 3.5f, 1.1f, 1.6f, 0.8f, 2.2f, 0.8f, 0);
         addProp("rack_s3", 5.5f, 1.1f, 1.6f, 0.8f, 2.2f, 0.8f, 0);
-        entities.add(new Entity("sql", "SQL-токен", Entity.Type.ITEM, 4.5f, 0.95f, 4.5f, 0.45f, 0.45f, 0.45f));
+        entities.add(new Entity("sql", "SQL-токен", Entity.Type.ITEM, 4.5f, 0.95f, 4.5f, 0.55f, 0.55f, 0.55f));
 
-        // Архив
+        // Архив (Резюме v47)
         addProp("desk_arch", 13.5f, 0.4f, 2.5f, 1.4f, 0.8f, 0.9f, 0);
         addProp("mon_arch", 13.5f, 0.95f, 2.3f, 0.5f, 0.35f, 0.08f, 0);
-        entities.add(new Entity("resume", "Резюме v47", Entity.Type.ITEM, 13.5f, 0.95f, 5.0f, 0.45f, 0.45f, 0.45f));
+        entities.add(new Entity("resume", "Резюме v47", Entity.Type.ITEM, 13.5f, 0.95f, 5.0f, 0.55f, 0.55f, 0.55f));
 
-        // Отдел кадров
+        // Отдел кадров (Бейдж ИИ-совместимости)
         addProp("desk_hr1", 11.5f, 0.4f, 14.5f, 1.2f, 0.8f, 0.8f, 0);
         addProp("mon_hr1", 11.5f, 0.95f, 14.3f, 0.45f, 0.35f, 0.08f, 0);
         addProp("desk_hr2", 15.5f, 0.4f, 16.5f, 1.2f, 0.8f, 0.8f, 0);
-        entities.add(new Entity("ai", "Бейдж ИИ-совместимости", Entity.Type.ITEM, 13.5f, 0.95f, 18.5f, 0.45f, 0.45f, 0.45f));
+        entities.add(new Entity("ai", "Бейдж ИИ-совместимости", Entity.Type.ITEM, 13.5f, 0.95f, 18.5f, 0.55f, 0.55f, 0.55f));
 
         // Склад
         addProp("rack_w1", 20.5f, 1.1f, 16.5f, 0.8f, 2.2f, 0.8f, 0);
